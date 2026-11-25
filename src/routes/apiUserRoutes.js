@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const ApiUserController = require('../controllers/ApiUserController');
 const { validateUser, validateJobPosting } = require('../middlewares/validate');
+const { requireAuth, requireAdmin } = require('../middlewares/auth');
 
 // REST API Routes (CRUD operations with JSON)
 // GET /api/users → list all users
@@ -19,8 +20,8 @@ router.put('/:id', validateUser, ApiUserController.update);
 // PATCH /api/users/:id → partial update
 router.patch('/:id', ApiUserController.patch);
 
-// DELETE /api/users/:id → delete user
-router.delete('/:id', ApiUserController.delete);
+// DELETE /api/users/:id → delete user (Admin role required - 401/403 Bouncer)
+router.delete('/:id', requireAuth, requireAdmin, ApiUserController.delete);
 
 // NESTED ROUTES: User's Job Postings (Fourth task nested route)
 // GET /api/users/:id/jobs → get all jobs posted by specific user

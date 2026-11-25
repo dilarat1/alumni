@@ -165,6 +165,7 @@ Migration files located in `migrations/`:
 - `005_create_applications_table.sql`
 - `006_add_user_id_to_job_postings.sql`
 - `007_update_job_postings_rules.sql`
+- `008_add_role_to_users_table.sql`
 
 ### 🌱 Database Seeding & Factory Pattern
 
@@ -192,7 +193,20 @@ npm run seed
 ### 1. View Layer (Web Interfaces in Browser)
 | Method | Route | Description |
 |---|---|---|
-| GET | `/` | Home page with navigation links |
+| GET | `/` | Home page with live statistics & dynamic role-based navigation |
+| GET | `/register` | **Register Page (User Sign Up Form)** |
+| POST | `/register` | Register a new user account & start JWT session |
+| GET | `/login` | **Login Page (Authentication Form)** |
+| POST | `/login` | Authenticate user credentials & issue JWT cookie |
+| GET | `/logout` | **Logout (Clears JWT session cookie & redirects to `/login`)** |
+| GET | `/admin` | **🛡️ Admin Panel (`requireAdmin` — accessible only to `role = 'admin'`)** |
+| POST | `/admin/users/:id/role` | Update a user's system role (`admin`, `user`, `alumni`, `employer`) |
+| POST | `/admin/users/:id/delete` | Delete user from Admin Panel |
+| GET | `/profile` | **👤 User-Specific Profile Page (`requireAuth`)** |
+| POST | `/profile/update` | Update logged-in user's own profile & password |
+| GET | `/my-jobs` | **💼 User-Specific Authored Job Postings Page (`requireAuth`)** |
+| POST | `/my-jobs` | Publish a new job posting under logged-in user's account |
+| GET | `/my-applications` | **📋 User-Specific Submitted Applications Page (`requireAuth`)** |
 | GET | `/users` | **Users Management Interface (MVC View Layer)** |
 | POST | `/users` | Create user from HTML form |
 | POST | `/users/:id/update` | Update user from HTML form |
@@ -265,6 +279,56 @@ npm run seed
 - `GET /api/health` - Server uptime & database health check
 - `GET /api/alumni` - Alumni listings
 - `GET /api/error-test` - Simulated 500 error route for testing the `5xx Guardian` middleware
+
+#### Authentication & Admin REST API (`/api/auth` & `/api/admin`)
+- `POST /api/auth/register` (alias `POST /api/register`) - Register new user and receive signed HS256 JWT token
+- `POST /api/auth/login` (alias `POST /api/login`) - Authenticate credentials and receive signed HS256 JWT token (`eyJ...`)
+- `POST /api/auth/logout` (alias `POST /api/logout`) - Clear authentication cookie
+- `GET /api/auth/me` (alias `GET /api/me`) - Get authenticated user profile, authored jobs, and applications (`requireAuth`)
+- `GET /api/admin` (alias `GET /api/admin/stats`) - Get admin system metrics & users list (`requireAuth` + `requireAdmin`)
+
+---
+
+## 🔐 Authentication & Role-Based Authorization (RBAC)
+
+### 1. Client-Server Authentication Flow (JWT & Cookie Session)
+1. **Sign Up / Login:** The client submits credentials (`username`/`email` + `password`) via `/login`, `/register`, or `/api/auth/login`.
+2. **Token Issuance:** The server verifies credentials and returns a signed **HS256 JWT token (`eyJ...`)** (both in JSON `{ token, user }` and in an `HttpOnly` cookie `token=...`).
+3. **Authenticated Requests:** Subsequent requests pass `Authorization: Bearer <token>` (Postman/API) or the session cookie (Browser).
+4. **Auth Middleware (`src/middlewares/auth.js`):**
+   - **`attachUser`**: Decodes the JWT on every request and populates `req.user` and `res.locals.currentUser`.
+   - **`requireAuth`**: Returns `401 Unauthorized` (`"I don't know who you are"`) for unauthenticated API calls or redirects browser visitors to `/login`.
+   - **`requireRole(...roles)` / `requireAdmin`**: Returns `403 Forbidden` (`{ error: "not allowed", status: 403 }`) or renders `src/views/403.ejs` when the user's role lacks permission.
+
+### 2. System Roles & Admin Assignment
+- **`admin`**: Assigned to **`dilara`** (`dilara@alumni.com` / `test123`) and **`admin`** (`admin@alumni.com` / `admin123`) via `008_add_role_to_users_table.sql`. Grants access to the **Admin Panel (`/admin`)**, role assignment (`POST /admin/users/:id/role`), and user deletion (`DELETE /api/users/:id`).
+- **`user` / `alumni`**: Default role for registered users. Grants access to user-specific pages (`/profile`, `/my-jobs`, `/my-applications`), job posting creation, and job applications.
+- **`employer`**: Hiring partner role for posting jobs and reviewing applications.
+
+### 3. Dynamic Role-Based Navigation (`src/views/partials/navbar.ejs`)
+The top navigation bar dynamically adapts its menu items according to `currentUser.role`:
+- **Guest (Not Logged In):** `Home`, `Job Postings`, `Announcements`, `About`, `Swagger API`, **`Login`**, **`Register`**.
+- **Logged-in User (`user` / `alumni` / `employer`):** `Home`, `Job Postings`, `Announcements`, `Users`, **`My Jobs`**, **`My Applications`**, **`My Profile`**, user role badge (`👤 username (USER)`), and **`Logout`**.
+- **Logged-in Admin (`admin`):** All user items plus **`All Applications`**, **`🛡️ Admin Panel` (`/admin`)**, and admin badge (`🛡️ dilara (ADMIN)`).
+
+### 4. Testing Authentication & Authorization (Postman / curl)
+```bash
+# 1. Login as Dilara (Admin) and get JWT token
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"dilara","password":"test123"}'
+
+# 2. Access protected /api/admin with Admin Bearer Token (200 OK)
+curl http://localhost:3000/api/admin \
+  -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
+
+# 3. Access protected /api/admin without token (401 Unauthorized)
+curl http://localhost:3000/api/admin
+
+# 4. Access protected /api/admin with regular user token (403 Forbidden - "not allowed")
+curl http://localhost:3000/api/admin \
+  -H "Authorization: Bearer <USER_JWT_TOKEN>"
+```
 
 ---
 

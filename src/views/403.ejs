@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>403 - Access Denied | AlumniConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --brand-primary: #4F46E5;
+      --brand-primary-hover: #4338CA;
+      --brand-accent: #0284C7;
+      --status-warning-bg: #FEF3C7;
+      --status-warning-fg: #92400E;
+      --border-subtle: #E2E8F0;
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+    }
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+    }
+    .card-403 {
+      background: var(--bg-surface);
+      max-width: 600px;
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      border-top: 6px solid #D97706;
+      box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08);
+      padding: 40px 32px;
+      text-align: center;
+    }
+    .badge-403 {
+      display: inline-block;
+      background: var(--status-warning-bg);
+      color: var(--status-warning-fg);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 5px 14px;
+      border-radius: 9999px;
+      margin-bottom: 14px;
+    }
+    .code {
+      font-family: var(--font-display);
+      font-size: 68px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .reason-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin: 20px 0 26px;
+      text-align: left;
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      margin: 4px;
+    }
+    .btn-primary { background: var(--brand-primary); color: white; }
+    .btn-secondary { background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar', { activePage: '' }) %>
+
+  <main class="main-wrap">
+    <div class="card-403">
+      <span class="badge-403">⛔ Authorization Middleware (403 Forbidden)</span>
+      <div class="code">403</div>
+      <h1>Access Denied — Insufficient Role</h1>
+      <p style="color: var(--text-secondary); font-size: 15px;">
+        Your account does not have the required permissions to view this resource.
+      </p>
+      <div class="reason-box">
+        <div><strong>Required Role:</strong> <code><%= requiredRole %></code></div>
+        <div><strong>Your Current Role:</strong> <code><%= userRole %></code></div>
+        <div style="margin-top: 6px;"><strong>Reason:</strong> <%= reason %></div>
+      </div>
+      <div>
+        <a href="/profile" class="btn btn-primary">Go to My Profile</a>
+        <a href="/" class="btn btn-secondary">← Back to Home</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

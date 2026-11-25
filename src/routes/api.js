@@ -146,4 +146,20 @@ router.use('/jobs', apiJobPostingRoutes); // Alias for /api/jobs
 const apiApplicationRoutes = require('./apiApplicationRoutes');
 router.use('/applications', apiApplicationRoutes);
 
+// Authentication & Authorization REST API Endpoints (/api/auth/* and direct /api/* aliases)
+const apiAuthRoutes = require('./apiAuthRoutes');
+const AuthController = require('../controllers/AuthController');
+const AdminController = require('../controllers/AdminController');
+const { requireAuth, requireAdmin } = require('../middlewares/auth');
+
+router.use('/auth', apiAuthRoutes);
+router.post('/register', AuthController.apiRegister);
+router.post('/login', AuthController.apiLogin);
+router.post('/logout', AuthController.apiLogout);
+router.get('/me', requireAuth, AuthController.apiMe);
+
+// Protected Admin REST API Endpoints
+router.get('/admin', requireAuth, requireAdmin, AdminController.apiDashboard);
+router.get('/admin/stats', requireAuth, requireAdmin, AdminController.apiDashboard);
+
 module.exports = router;

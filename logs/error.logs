@@ -8,3 +8,9 @@
 [2026-11-11T18:02:30.807Z] 18:02:30 | GET /api/does-not-exist | Status: 404 | Reason: The requested resource or route 'GET /api/does-not-exist' was not found on this server.
 [2026-11-11T18:02:30.824Z] 18:02:30 | HEAD /invalid-page-route | Status: 404 | Reason: The requested resource or route 'HEAD /invalid-page-route' was not found on this server.
 [2026-11-11T18:02:30.840Z] 18:02:30 | GET /api/error-test | Status: 500 | Reason: Simulated unexpected 500 server crash caught by 5xx Guardian | Stack: Error: Simulated unexpected 500 server crash caught by 5xx Guardian -> at /app/src/routes/api.js:127:15
+[2026-11-18T13:47:40.517Z] 13:47:40 | GET /404 | Status: 404 | Reason: HTTP 404 response
+[2026-11-25T09:35:10.273Z] 09:35:10 | POST /api/auth/login | Status: 401 | Reason: Invalid username/email or password
+[2026-11-25T09:35:10.294Z] 09:35:10 | GET /api/admin | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:35:10.314Z] 09:35:10 | GET /api/admin | Status: 403 | Reason: not allowed: role 'user' does not have permission. Required role: admin.
+[2026-11-25T09:35:10.332Z] 09:35:10 | GET /api/admin | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:35:10.351Z] 09:35:10 | GET /admin | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").

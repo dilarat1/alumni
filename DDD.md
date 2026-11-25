@@ -43,7 +43,7 @@ The system utilizes a containerized relational database architecture designed fo
 The database schema consists of five primary tables: `users`, `alumni`, `announcements`, `job_postings`, and `applications`.
 
 ### 3.1. Users Entity (`users` table)
-Maintains user credentials, administrative accounts, and contact identities.
+Maintains user credentials, administrative accounts, role-based access control (RBAC) privileges, and contact identities.
 
 | Column Name | Data Type | Key / Constraint | Description |
 |---|---|---|---|
@@ -52,7 +52,45 @@ Maintains user credentials, administrative accounts, and contact identities.
 | `email` | `VARCHAR(150)` | `NOT NULL`, `UNIQUE` | Unique email address for communication |
 | `password` | `VARCHAR(255)` | `NOT NULL` | Hashed password string |
 | `phone` | `VARCHAR(20)` | `NULL` | Optional contact telephone number |
+| `role` | `VARCHAR(30)` | `NOT NULL`, `DEFAULT 'user'` | System authorization role: `'admin'`, `'user'`, `'alumni'`, `'employer'` |
 | `created_at` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP` | System record creation timestamp |
+
+### 3.1.1. Users & Their Roles in the System (Authentication & Authorization / RBAC)
+
+The system separates **Authentication** (*"Who are you?"* — verified via `username`/`email` + `password` and persisted via signed HS256 JWT token) from **Authorization** (*"Who may do what?"* — enforced by `Auth Middleware` based on `user.role`).
+
+```
+┌──────────────────┐         1. POST /login (username, password)        ┌──────────────────┐
+│                  │ ─────────────────────────────────────────────────► │                  │
+│                  │         2. 200 OK (response + JWT token)           │                  │
+│      CLIENT      │ ◄───────────────────────────────────────────────── │      SERVER      │
+│ (Browser / API)  │         3. Request + Token (Bearer / Cookie)       │ (Auth Middleware)│
+│                  │ ─────────────────────────────────────────────────► │                  │
+│                  │         4. Authorized Response (200/201/401/403)   │                  │
+└──────────────────┘ ◄───────────────────────────────────────────────── └──────────────────┘
+```
+
+#### Defined System Roles:
+| Role Identifier | Title | Assigned Accounts & Scope |
+|---|---|---|
+| **`admin`** | System Administrator | Assigned to **`dilara`** (`dilara@alumni.com`) and **`admin`** (`admin@alumni.com`). Full access to `/admin` (Admin Panel), user role assignment, user deletion, and all system entities. |
+| **`user` / `alumni`** | Registered Alumni / User | Default role assigned upon `/register`. Can view job postings and users, manage their own profile (`/profile`), publish their own job postings (`/my-jobs`), and submit/track job applications (`/my-applications`). |
+| **`employer`** | Hiring Partner / Recruiter | Corporate or alumni recruiter role. Can publish job postings, view candidate applications, and update application statuses. |
+| **`guest`** | Unauthenticated Visitor | Can browse public pages (`/`, `/about`, `/job-postings`, `/announcements`) and access `/register` & `/login`. |
+
+#### Role-Based Access Control (RBAC) Permission Matrix (*"Who May Do What"*):
+| Action / Capability | Route / Endpoint | `guest` | `user` / `alumni` | `employer` | `admin` |
+|---|---|---|---|---|---|
+| **See Job Postings** | `GET /job-postings`, `GET /api/job-postings` | ✅ Allowed | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **Sign Up (Register)** | `GET /register`, `POST /register`, `POST /api/auth/register` | ✅ Allowed | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **Log In / Log Out** | `GET /login`, `POST /login`, `GET /logout` | ✅ Allowed | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **See Users Directory** | `GET /users`, `GET /api/users` | 🔒 `401` / Login | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **Change Own Profile** | `GET /profile`, `POST /profile/update` | 🔒 `401` / Login | ✅ Allowed (Self) | ✅ Allowed (Self) | ✅ Allowed (Any) |
+| **Post a Job** | `POST /job-postings`, `POST /my-jobs`, `POST /api/job-postings` | 🔒 `401` / Login | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **Apply to a Job** | `POST /job-postings/:id/apply`, `POST /api/applications` | 🔒 `401` / Login | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **User-Specific Pages** | `GET /profile`, `GET /my-jobs`, `GET /my-applications` | 🔒 `401` / Login | ✅ Allowed | ✅ Allowed | ✅ Allowed |
+| **Delete a User** | `POST /users/:id/delete`, `DELETE /api/users/:id` | 🔒 `401` | ⛔ `403 Forbidden` | ⛔ `403 Forbidden` | ✅ Allowed |
+| **Access Admin Panel** | `GET /admin`, `POST /admin/users/:id/role` | 🔒 `401` / Login | ⛔ `403 Forbidden` | ⛔ `403 Forbidden` | ✅ Allowed |
 
 ### 3.2. Alumni Entity (`alumni` table)
 Maintains graduate records, departments, and academic completion milestones.
@@ -123,6 +161,7 @@ erDiagram
         string email UK
         string password
         string phone
+        string role
         timestamp created_at
     }
 
@@ -281,6 +320,7 @@ All SQL schema definition and seed scripts reside in the `/migrations` folder:
 - **`005_create_applications_table.sql`**: Provisions the `applications` entity with foreign key constraint to `job_postings` (`ON DELETE CASCADE`) and candidate submissions.
 - **`006_add_user_id_to_job_postings.sql`**: Adds `user_id` foreign key referencing `users(id)` (`ON DELETE SET NULL`) to enable user-specific nested job postings (`/api/users/:id/jobs`).
 - **`007_update_job_postings_rules.sql`**: Enforces `JobPosting` domain rules at the database schema level (`title VARCHAR(120) NOT NULL`, `company VARCHAR(150) NOT NULL`, and makes `city`, `location`, and `description` optional / `NULL`).
+- **`008_add_role_to_users_table.sql`**: Adds `role VARCHAR(30) NOT NULL DEFAULT 'user'` to `users` and assigns the `'admin'` role to `dilara` and `admin` for Role-Based Access Control (RBAC).
 
 ### 7.3. Execution Command
 ```bash

@@ -3,10 +3,13 @@ const cors = require('cors');
 const path = require('path');
 
 const loggerMiddleware = require('./middlewares/logger');
+const { attachUser } = require('./middlewares/auth');
 const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const errorGuardian = require('./middlewares/errorGuardian');
 
 const pageRoutes = require('./routes/pages');
+const authRoutes = require('./routes/authRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const userRoutes = require('./routes/userRoutes');
 const announcementRoutes = require('./routes/announcementRoutes');
 const jobPostingRoutes = require('./routes/jobPostingRoutes');
@@ -28,8 +31,13 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Global Auth Context Middleware (parses Bearer JWT or cookie -> sets req.user & res.locals.currentUser)
+app.use(attachUser);
+
 // Web Page Routes (View Layer)
 app.use('/', pageRoutes);
+app.use('/', authRoutes);
+app.use('/admin', adminRoutes);
 app.use('/users', userRoutes);
 app.use('/announcements', announcementRoutes);
 app.use('/job-postings', jobPostingRoutes);
