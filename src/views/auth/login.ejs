@@ -249,7 +249,10 @@
           <input type="text" id="loginUser" name="username" placeholder="e.g. dilara or admin" required>
         </div>
         <div class="form-group">
-          <label>Password *</label>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="margin-bottom: 0;">Password *</label>
+            <a href="/forgot-password" style="font-size: 12.5px; color: var(--brand-primary); font-weight: 600; text-decoration: none;">Forgot password?</a>
+          </div>
           <input type="password" id="loginPass" name="password" placeholder="••••••••" required>
         </div>
         <button type="submit" class="btn-submit">Sign In →</button>

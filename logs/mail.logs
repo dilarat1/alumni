@@ -1,0 +1,5 @@
+# Outgoing Mail Log (logs/mail.logs)
+# Format: [ISO_TIMESTAMP] TYPE | MODE | TO | SUBJECT | MESSAGE_ID
+[2026-12-02T21:21:13.890Z] ADMIN_TEST | SENT (sandbox-preview) | To: dilara@alumni.com | Subject: Admin Panel Mail Test | ID: <8c33d877-34e4-f4cd-a609-2abf0e498a58@alumniconnect.edu.tr>
+[2026-12-02T21:21:14.028Z] REGISTER_WELCOME | SENT (sandbox-preview) | To: mailtest_18091@alumni.edu.tr | Subject: Welcome to AlumniConnect, mailtest_18091! 🎓 | ID: <3ed3f2f9-8371-4a6f-2c40-4dc4bde256f9@alumniconnect.edu.tr>
+[2026-12-02T21:21:14.092Z] PASSWORD_RESET | SENT (sandbox-preview) | To: mailtest_18091@alumni.edu.tr | Subject: AlumniConnect — Password Reset Request 🔐 | ID: <ce2c1f8f-31ec-b86d-7392-f7a44796e7cf@alumniconnect.edu.tr>

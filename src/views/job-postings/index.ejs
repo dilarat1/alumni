@@ -379,6 +379,11 @@
               <span>📍 <%= job.city || job.location || 'Flexible / Unspecified' %></span>
               <% if (job.salary) { %>
                 <span>💰 <%= job.salary %></span>
+                <% if (job.salaryConverted) { %>
+                  <span style="background: #DCFCE7; color: #166534; padding: 2px 9px; border-radius: 9999px; font-size: 11.5px; font-weight: 700;">
+                    💱 ≈ <%= job.salaryConverted.usd %> / <%= job.salaryConverted.eur %>
+                  </span>
+                <% } %>
               <% } %>
               <span>📅 <%= new Date(job.created_at).toLocaleDateString() %></span>
             </div>

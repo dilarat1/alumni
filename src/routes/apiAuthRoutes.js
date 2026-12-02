@@ -9,4 +9,8 @@ router.post('/login', AuthController.apiLogin);
 router.post('/logout', AuthController.apiLogout);
 router.get('/me', requireAuth, AuthController.apiMe);
 
+// Step 5: Password Reset REST API Endpoints
+router.post('/forgot-password', AuthController.apiForgotPassword);
+router.post('/reset-password', AuthController.apiResetPassword);
+
 module.exports = router;

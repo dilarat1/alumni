@@ -12,3 +12,18 @@
 [2026-11-25T09:35:10.314Z] 09:35:10 | GET /api/admin | Status: 403 | Reason: not allowed: role 'user' does not have permission. Required role: admin.
 [2026-11-25T09:35:10.332Z] 09:35:10 | GET /api/admin | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
 [2026-11-25T09:35:10.351Z] 09:35:10 | GET /admin | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:41:42.833Z] 09:41:42 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:11.267Z] 09:42:11 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:18.489Z] 09:42:18 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:22.870Z] 09:42:22 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:23.764Z] 09:42:23 | GET /admin | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:42:23.965Z] 09:42:23 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:24.700Z] 09:42:24 | GET /profile | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:42:24.848Z] 09:42:24 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:25.934Z] 09:42:25 | GET /my-jobs | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:42:26.087Z] 09:42:26 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:26.622Z] 09:42:26 | GET /my-applications | Status: 401 | Reason: Authentication required: missing or invalid token ("I don't know who you are").
+[2026-11-25T09:42:26.775Z] 09:42:26 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:27.692Z] 09:42:27 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-11-25T09:42:28.285Z] 09:42:28 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.
+[2026-12-02T20:21:40.948Z] 20:21:40 | GET /favicon.ico | Status: 404 | Reason: The requested resource or route 'GET /favicon.ico' was not found on this server.

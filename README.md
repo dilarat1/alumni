@@ -27,22 +27,38 @@ Built on the 9-section AI-native design specification from **[github.com/VoltAge
 
 ---
 
-## 🏛️ MVC Architecture Documentation
+## 🏛️ Layered Architecture Documentation (MVC + Service/Provider Pattern)
 
-The project strictly follows the **Model-View-Controller (MVC)** architectural design pattern to ensure clean separation of concerns between business logic, presentation, and routing.
+The project follows a clean **Layered Architecture** combining **Model-View-Controller (MVC)** with the **Controller → Service → Provider** pattern for decoupled external service integrations:
+
+```
+┌─────────────┐      ┌───────────────┐      ┌──────────────────┐      ┌───────────────────────────┐
+│   Routes    │ ───► │  Controllers  │ ───► │     Services     │ ───► │        Providers          │
+│ (HTTP/View) │      │ (Coordination)│      │ (Business Logic) │      │ (External Out-Services)   │
+└─────────────┘      └───────┬───────┘      └──────────────────┘      ├───────────────────────────┤
+                             │                                        │ • MailtrapProvider (SMTP) │
+                             ▼                                        │ • FrankfurterCurrencyAPI  │
+                     ┌───────────────┐                                └───────────────────────────┘
+                     │ Models & DB   │
+                     │ (MySQL 8.0)   │
+                     └───────────────┘
+```
+
+- **Why `Controller → Service → Provider`?** Controllers stay thin and never depend directly on a third-party SDK. Business logic lives in `src/services/` (e.g., `MailService`, `CurrencyService`), while vendor-specific communication lives in `src/providers/` (e.g., `MailtrapProvider`, `FrankfurterProvider`). Switching from Mailtrap (`Mail A`) to another provider (`Mail B`) requires swapping only the Provider without modifying Controllers or Services.
 
 ```
 alumni/
 ├── docker-compose.yml             # Container orchestration (App & MySQL)
 ├── Dockerfile                     # Node.js Alpine runtime image
-├── package.json                   # Dependencies (express, ejs, swagger-ui-express, mysql2, cors)
+├── package.json                   # Dependencies (express, ejs, swagger-ui-express, mysql2, cors, nodemailer)
 ├── init.sql                       # Database initial schema & seeds
 ├── brand.md                       # Brand identity, mission, personas & voice guidelines
 ├── DESIGN.md                      # UI/UX Design System (VoltAgent/awesome-design-md & Refero Design)
-├── DDD.md                         # Data Design Documentation, ERD & Domain Validation Rules
+├── DDD.md                         # Data Design Documentation, ERD, Roles & Domain Validation Rules
 ├── logs/
-│   └── error.logs                 # Persistent 4xx/5xx error log file
-├── migrations/                    # Versioned SQL migrations (001 through 007)
+│   ├── error.logs                 # Persistent 4xx/5xx error log file
+│   └── mail.logs                  # Persistent outgoing email delivery log
+├── migrations/                    # Versioned SQL migrations (001 through 009)
 ├── src/
 │   ├── index.js                   # Application entry point, middleware pipeline & routing
 │   ├── db.js                      # MySQL connection pool
@@ -50,7 +66,16 @@ alumni/
 │   ├── seed.js                    # Database factory seeder
 │   ├── swagger.json               # OpenAPI 3.0 specification for API & Views
 │   │
-│   ├── middlewares/               # 🛡️ MIDDLEWARE LAYER (Logging, Validation & Guardians)
+│   ├── providers/                 # 🔌 PROVIDER LAYER (External Third-Party Connectors)
+│   │   ├── MailtrapProvider.js    # Mailtrap.io SMTP provider via Nodemailer
+│   │   └── FrankfurterProvider.js # Frankfurter (ECB) live currency exchange rate HTTP provider
+│   │
+│   ├── services/                  # 🧩 SERVICE LAYER (Domain & Outgoing Service Orchestration)
+│   │   ├── MailService.js         # High-level mailing service (welcome, reset password, admin test)
+│   │   └── CurrencyService.js     # Live TRY → USD/EUR salary conversion service with caching
+│   │
+│   ├── middlewares/               # 🛡️ MIDDLEWARE LAYER (Auth, Logging, Validation & Guardians)
+│   │   ├── auth.js                # JWT HS256 auth, attachUser, requireAuth (401), requireRole/Admin (403)
 │   │   ├── logger.js              # Terminal request logger (time method route restype duration)
 │   │   ├── validate.js            # Domain validation rules (JobPosting & User rules)
 │   │   ├── notFoundGuardian.js    # 404 Guardian (404 JSON with reason & /404 web redirect)
@@ -58,80 +83,112 @@ alumni/
 │   │   └── fileLogger.js          # Appends error records & stack traces to logs/error.logs
 │   │
 │   ├── models/                    # 📦 MODEL LAYER (Business Logic & MySQL Data Storage)
-│   │   ├── User.js                # User model + 1:N getJobs relation
+│   │   ├── User.js                # User model + roles + 1:N getJobs relation
+│   │   ├── PasswordReset.js       # Password reset tokens model (password_resets table)
 │   │   ├── Announcement.js        # Announcement model
 │   │   ├── JobPosting.js          # JobPosting model + 1:N getApplications relation
 │   │   └── Application.js         # Application model + N:1 JobPosting relation
 │   │
 │   ├── views/                     # 👁️ VIEW LAYER (User Interface Templates)
-│   │   ├── 404.ejs                # Generic 404 Not Found page (target of invalid web redirects)
-│   │   ├── users/
-│   │   │   └── index.ejs          # EJS template for Users management
-│   │   ├── announcements/
-│   │   │   └── index.ejs          # EJS template for Announcements management
-│   │   ├── job-postings/
-│   │   │   ├── index.ejs          # EJS template for Job Postings list & creation
-│   │   │   └── detail.ejs         # EJS template for Job detail & nested application form
-│   │   └── applications/
-│   │       └── index.ejs          # EJS template for Applications review dashboard
+│   │   ├── partials/navbar.ejs    # Role-based dynamic navigation bar
+│   │   ├── index.ejs / about.ejs  # Homepage & About page
+│   │   ├── 404.ejs / 403.ejs      # Generic 404 Not Found & 403 Forbidden pages
+│   │   ├── auth/                  # Login, Register, Forgot Password & Reset Password views
+│   │   ├── admin/index.ejs        # Admin Panel (RBAC, Mailtrap Mail Test, Exchange Rates, Error Logs)
+│   │   ├── user-pages/            # User-specific pages (profile, my-jobs, my-applications)
+│   │   ├── users/index.ejs        # Users directory view
+│   │   ├── announcements/index.ejs# Announcements management view
+│   │   ├── job-postings/          # Job Postings list (with live currency conversion) & detail view
+│   │   └── applications/index.ejs # Candidate Applications review dashboard
 │   │
 │   ├── controllers/               # ⚙️ CONTROLLER LAYER (Request Handling & Coordination)
-│   │   ├── UserController.js              # Web view controller for /users
-│   │   ├── ApiUserController.js          # REST API controller for /api/users & /api/users/:id/jobs
-│   │   ├── AnnouncementController.js      # Web view controller for /announcements
-│   │   ├── ApiAnnouncementController.js  # REST API controller for /api/announcements
-│   │   ├── JobPostingController.js        # Web view controller for /job-postings
-│   │   ├── ApiJobPostingController.js    # REST API controller for /api/job-postings
-│   │   ├── ApplicationController.js       # Web view controller for /applications
-│   │   └── ApiApplicationController.js   # REST API controller for /api/applications
+│   │   ├── AuthController.js             # Register (+ welcome email), Login, Logout, Reset Password (+ reset email)
+│   │   ├── AdminController.js            # Admin Panel, RBAC management, Mail Test & Currency Test
+│   │   ├── UserProfileController.js      # User-specific pages (/profile, /my-jobs, /my-applications)
+│   │   ├── UserController.js / ApiUserController.js
+│   │   ├── AnnouncementController.js / ApiAnnouncementController.js
+│   │   ├── JobPostingController.js / ApiJobPostingController.js
+│   │   └── ApplicationController.js / ApiApplicationController.js
 │   │
 │   └── routes/                    # 🛣️ ROUTE LAYER (URL mapping to Controllers)
-│       ├── userRoutes.js          # Web routes for /users
-│       ├── apiUserRoutes.js       # REST API routes for /api/users & nested /:id/jobs
-│       ├── announcementRoutes.js  # Web routes for /announcements
-│       ├── apiAnnouncementRoutes.js # REST API routes for /api/announcements
-│       ├── jobPostingRoutes.js    # Web routes for /job-postings
-│       ├── apiJobPostingRoutes.js # REST API routes for /api/job-postings & nested applications
-│       ├── applicationRoutes.js   # Web routes for /applications
-│       ├── apiApplicationRoutes.js# REST API routes for /api/applications
+│       ├── authRoutes.js          # Web routes (/register, /login, /logout, /forgot-password, /reset-password/:token, /profile, /my-jobs, /my-applications)
+│       ├── adminRoutes.js         # Admin Panel routes (/admin, /admin/mail-test, /admin/users/:id/role)
+│       ├── apiAuthRoutes.js       # Auth REST API (/api/auth/register, /login, /logout, /me, /forgot-password, /reset-password)
+│       ├── userRoutes.js / apiUserRoutes.js
+│       ├── announcementRoutes.js / apiAnnouncementRoutes.js
+│       ├── jobPostingRoutes.js / apiJobPostingRoutes.js
+│       ├── applicationRoutes.js / apiApplicationRoutes.js
 │       ├── pages.js               # General web routes (/, /about, /hello, /sum, /404)
-│       └── api.js                 # API mounting & Swagger documentation router
+│       └── api.js                 # API mounting, external service endpoints & Swagger router
 ```
 
 ### Detailed Layer Descriptions
 
 #### 1. Model Layer (`src/models/`)
-- **`User.js`**: Connected directly to MySQL via connection pool. Implements complete asynchronous CRUD operations (`getAll`, `getById`, `create`, `update`, `patch`, `delete`).
-- **`Announcement.js`**: Connected directly to MySQL via connection pool. Implements complete asynchronous CRUD operations (`getAll`, `getById`, `create`, `update`, `patch`, `delete`) for campus & alumni bulletins.
+- **`User.js`**: Connected directly to MySQL via connection pool. Implements CRUD, role management (`admin`, `user`, `alumni`, `employer`), and 1:N `getJobs` relation.
+- **`PasswordReset.js`**: Persists secure one-time password reset tokens (`password_resets` table) with 1-hour expiration and single-use validation.
+- **`Announcement.js`**: Connected directly to MySQL via connection pool for campus & alumni bulletins.
 - **`JobPosting.js`**: Manages career vacancies, company details, salaries, and 1:N relations with `applications`.
 - **`Application.js`**: Manages candidate submissions, status tracking (`Pending`, `Reviewing`, `Accepted`, `Rejected`), and belongsTo relation with `job_postings`.
 
 #### 2. Controller Layer (`src/controllers/`)
-- **`UserController.js`**: Asynchronously handles user web views; queries `UserModel` (MySQL) and renders `views/users/index.ejs`.
-- **`ApiUserController.js`**: Asynchronously handles JSON API endpoints for user management; queries `UserModel` (MySQL) and returns standard HTTP responses (`200 OK`, `201 Created`, `404 Not Found`).
-- **`AnnouncementController.js`**: Asynchronously handles announcement web views and form submissions, rendering `views/announcements/index.ejs` from MySQL.
-- **`ApiAnnouncementController.js`**: Asynchronously handles JSON API CRUD operations on announcements backed by MySQL.
-- **`JobPostingController.js`**: Handles job postings web views, posting forms, and detail views with applicant submissions.
-- **`ApiJobPostingController.js`**: Handles direct JSON API CRUD operations for job postings and nested routes for candidate applications.
-- **`ApplicationController.js`**: Handles candidate applications dashboard and status transitions.
-- **`ApiApplicationController.js`**: Handles direct JSON API CRUD operations for candidate applications.
+- **`AuthController.js`**: Coordinates user registration (triggering welcome emails via `MailService`), login/logout, and password reset requests/confirmations (triggering reset emails via `MailService`).
+- **`AdminController.js`**: Handles the Admin Panel (`/admin`), user role management, **Mailtrap Mail Test** (`POST /admin/mail-test`), and external service diagnostics.
+- **`UserProfileController.js`**: Handles user-specific authenticated pages (`/profile`, `/my-jobs`, `/my-applications`).
+- **`UserController.js` & `ApiUserController.js`**: Handle web and REST API user CRUD plus nested `/api/users/:id/jobs`.
+- **`AnnouncementController.js` & `ApiAnnouncementController.js`**: Handle campus announcements web and JSON CRUD.
+- **`JobPostingController.js` & `ApiJobPostingController.js`**: Handle job postings (enriched with live USD/EUR salary equivalents via `CurrencyService`) and nested candidate applications.
+- **`ApplicationController.js` & `ApiApplicationController.js`**: Handle candidate application dashboards and REST API CRUD.
 
-#### 3. View Layer (`src/views/`)
-- **`users/index.ejs`**: Server-side rendered interface displaying users in a table, an "Add User" form, an edit modal, and delete action.
-- **`announcements/index.ejs`**: Management interface displaying categorized announcements, a "Post Announcement" form, and update/delete actions.
-- **`job-postings/index.ejs`**: Career opportunities interface displaying active job openings with company and salary badges, plus a "Post a Job" form.
-- **`job-postings/detail.ejs`**: Detailed job description, "Submit Application" form, and a table of candidate applications received for that specific job.
-- **`applications/index.ejs`**: Master candidate applications dashboard with job references, CV links, cover letters, and live status transition controls.
+#### 3. Service Layer (`src/services/`)
+- **`MailService.js`**: Encapsulates all outgoing email workflows (`sendTestEmail`, `sendWelcomeEmail`, `sendPasswordResetEmail`), generates styled HTML + plain-text email templates, delegates delivery to `MailtrapProvider`, and records delivery logs in `logs/mail.logs`.
+- **`CurrencyService.js`**: Fetches and caches live `TRY → USD / EUR` exchange rates from `FrankfurterProvider` and parses job posting salary strings (e.g., `₺110,000 - ₺145,000 / month`) into live USD and EUR equivalents.
 
-#### 4. Route Layer (`src/routes/`)
-- Maps incoming HTTP requests to their corresponding controller methods. Covers direct routes, nested routes (`/api/users/:id/jobs`, `/api/job-postings/:jobPostingId/applications`), and server-side view routes.
+#### 4. Provider Layer (`src/providers/`)
+- **`MailtrapProvider.js`**: Low-level SMTP transport adapter built on `nodemailer`, preconfigured for **Mailtrap.io** (`sandbox.smtp.mailtrap.io:2525`) using `.env` credentials (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`).
+- **`FrankfurterProvider.js`**: Low-level HTTP client adapter for the **Frankfurter Exchange Rate API** (`https://api.frankfurter.app`), powered by European Central Bank reference rates.
 
-#### 5. Middleware & Guardian Layer (`src/middlewares/`)
+#### 5. View Layer (`src/views/`)
+- **`partials/navbar.ejs`**: Role-aware dynamic navigation bar (`guest`, `user`, `admin`).
+- **`auth/`**: `login.ejs`, `register.ejs`, `forgot-password.ejs`, and `reset-password.ejs`.
+- **`admin/index.ejs`**: Admin Panel featuring RBAC role controls, **Mailtrap Mail Test**, **Currency Service status**, and recent Guardian error logs.
+- **`user-pages/`**: `profile.ejs`, `my-jobs.ejs`, `my-applications.ejs`.
+- **`users/index.ejs`**, **`announcements/index.ejs`**, **`job-postings/index.ejs`**, **`job-postings/detail.ejs`**, **`applications/index.ejs`**, **`404.ejs`**, **`403.ejs`**.
+
+#### 6. Route Layer (`src/routes/`)
+- Maps incoming HTTP requests to controller actions across direct routes, nested routes (`/api/users/:id/jobs`, `/api/job-postings/:jobPostingId/applications`), auth/admin routes, and external service routes.
+
+#### 7. Middleware & Guardian Layer (`src/middlewares/`)
+- **`auth.js`**: HS256 JWT signing/verification, `attachUser`, `requireAuth` (`401`), and `requireRole` / `requireAdmin` (`403`).
 - **`logger.js`**: Terminal Logger Middleware writing every request in `time method route restype duration` format (`10:20:30 POST /api/users 201 18ms`).
-- **`validate.js`**: Request body validation middleware enforcing domain rules (`JobPosting`: `title` required & max 120 chars, `company` required, `city` and `description` optional; `User`: `username` required, valid `email` format).
-- **`notFoundGuardian.js`**: 404 Guardian Middleware returning structured `404` JSON responses with a `reason` for API routes and redirecting invalid browser requests to `/404`.
+- **`validate.js`**: Request body validation middleware enforcing `JobPosting` and `User` domain rules.
+- **`notFoundGuardian.js`**: 404 Guardian Middleware returning structured `404` JSON responses with `reason` for API routes and redirecting invalid browser requests to `/404`.
 - **`errorGuardian.js`**: 5xx Guardian Middleware catching runtime/database errors (`500`), duplicate key conflicts (`409`), and malformed JSON payloads (`400`).
 - **`fileLogger.js`**: Writes all `4xx` and `5xx` error entries and stack traces to `logs/error.logs`.
+
+---
+
+## 🌐 External / Outgoing Services (`Out Services`)
+
+AlumniConnect integrates two external services through the **`Controller → Service → Provider`** boundary so third-party dependencies remain cleanly isolated and swappable:
+
+| Outgoing Service | Category | Provider Implementation | Service Class | Triggered Workflows |
+|---|---|---|---|---|
+| **Mailtrap.io (Sandbox SMTP)** | Mailing | `src/providers/MailtrapProvider.js` (`nodemailer`) | `src/services/MailService.js` | • Admin Panel Mail Test (`POST /admin/mail-test`)<br>• Welcome Email on Registration (`POST /register`, `POST /api/auth/register`)<br>• Password Reset Link (`POST /forgot-password`, `POST /api/auth/forgot-password`) |
+| **Frankfurter API (ECB)** | Currency Exchange | `src/providers/FrankfurterProvider.js` (`fetch`) | `src/services/CurrencyService.js` | • Live `TRY → USD / EUR` salary conversions on `/job-postings` & `/job-postings/:id`<br>• Live Exchange Rate widget in Admin Panel (`/admin`)<br>• Public REST API (`GET /api/services/currency`, `GET /api/services/currency/convert?amount=100000`) |
+
+### Mailtrap.io Configuration (`.env`)
+1. Register a free account at **[mailtrap.io](https://mailtrap.io)** and open **Email Testing → Inboxes → My Inbox → SMTP Settings (Nodemailer)**.
+2. Copy your Sandbox credentials into `.env` (see `.example.env` for reference):
+```env
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USER=your_mailtrap_username
+MAIL_PASS=your_mailtrap_password
+MAIL_FROM="AlumniConnect <noreply@alumniconnect.edu.tr>"
+APP_URL=http://localhost:3000
+```
+3. Log in to `/admin` as an Admin (`dilara` or `admin`) and use the **📧 Mailtrap Mail Test** panel to send a verification email directly to your Mailtrap Inbox.
 
 ---
 
@@ -166,6 +223,7 @@ Migration files located in `migrations/`:
 - `006_add_user_id_to_job_postings.sql`
 - `007_update_job_postings_rules.sql`
 - `008_add_role_to_users_table.sql`
+- `009_create_password_resets_table.sql`
 
 ### 🌱 Database Seeding & Factory Pattern
 
@@ -194,12 +252,17 @@ npm run seed
 | Method | Route | Description |
 |---|---|---|
 | GET | `/` | Home page with live statistics & dynamic role-based navigation |
-| GET | `/register` | **Register Page (User Sign Up Form)** |
-| POST | `/register` | Register a new user account & start JWT session |
-| GET | `/login` | **Login Page (Authentication Form)** |
+| GET | `/register` | **Register Page (User Sign Up Form + Welcome Email via Mailtrap)** |
+| POST | `/register` | Register a new user account, send Welcome Email & start JWT session |
+| GET | `/login` | **Login Page (Authentication Form + Forgot Password link)** |
 | POST | `/login` | Authenticate user credentials & issue JWT cookie |
 | GET | `/logout` | **Logout (Clears JWT session cookie & redirects to `/login`)** |
-| GET | `/admin` | **🛡️ Admin Panel (`requireAdmin` — accessible only to `role = 'admin'`)** |
+| GET | `/forgot-password` | **Forgot Password Page (Request Password Reset Email)** |
+| POST | `/forgot-password` | Generate secure reset token & send Reset Password email via Mailtrap |
+| GET | `/reset-password/:token` | **Set New Password Page (Validates token from reset email)** |
+| POST | `/reset-password/:token` | Hash & save new password, invalidate single-use reset token |
+| GET | `/admin` | **🛡️ Admin Panel (`requireAdmin` — RBAC, Mailtrap Mail Test & Currency Service)** |
+| POST | `/admin/mail-test` | **📧 Admin Panel Mail Test (`AdminController → MailService → MailtrapProvider`)** |
 | POST | `/admin/users/:id/role` | Update a user's system role (`admin`, `user`, `alumni`, `employer`) |
 | POST | `/admin/users/:id/delete` | Delete user from Admin Panel |
 | GET | `/profile` | **👤 User-Specific Profile Page (`requireAuth`)** |
@@ -281,11 +344,18 @@ npm run seed
 - `GET /api/error-test` - Simulated 500 error route for testing the `5xx Guardian` middleware
 
 #### Authentication & Admin REST API (`/api/auth` & `/api/admin`)
-- `POST /api/auth/register` (alias `POST /api/register`) - Register new user and receive signed HS256 JWT token
+- `POST /api/auth/register` (alias `POST /api/register`) - Register new user, dispatch Welcome Email via Mailtrap, and receive signed HS256 JWT token
 - `POST /api/auth/login` (alias `POST /api/login`) - Authenticate credentials and receive signed HS256 JWT token (`eyJ...`)
 - `POST /api/auth/logout` (alias `POST /api/logout`) - Clear authentication cookie
+- `POST /api/auth/forgot-password` (alias `POST /api/forgot-password`) - Generate password reset token and dispatch Reset Password email via Mailtrap
+- `POST /api/auth/reset-password` (alias `POST /api/reset-password`) - Validate reset token and update password
 - `GET /api/auth/me` (alias `GET /api/me`) - Get authenticated user profile, authored jobs, and applications (`requireAuth`)
-- `GET /api/admin` (alias `GET /api/admin/stats`) - Get admin system metrics & users list (`requireAuth` + `requireAdmin`)
+- `GET /api/admin` (alias `GET /api/admin/stats`) - Get admin system metrics, service statuses & users list (`requireAuth` + `requireAdmin`)
+- `POST /api/admin/mail-test` - Send a test email through Mailtrap from Admin API (`requireAuth` + `requireAdmin`)
+
+#### External Services REST API (`/api/services`)
+- `GET /api/services/currency?base=TRY&to=USD,EUR` - Live ECB exchange rates via `CurrencyController → CurrencyService → FrankfurterProvider`
+- `GET /api/services/currency/convert?amount=100000&from=TRY&to=USD` - Convert salary/currency amounts live via Frankfurter API
 
 ---
 

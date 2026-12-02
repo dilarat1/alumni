@@ -1,16 +1,29 @@
 const JobPostingModel = require('../models/JobPosting');
 const ApplicationModel = require('../models/Application');
+const CurrencyService = require('../services/CurrencyService');
 
 /**
  * JobPostingController (Web View Layer)
  * Renders job postings, posting forms, and detail views with applicant submissions.
+ * Uses CurrencyService -> FrankfurterProvider for live USD/EUR salary equivalents.
  */
 class JobPostingController {
   // GET /job-postings (Listings + create form)
   static async list(req, res, next) {
     try {
-      const postings = await JobPostingModel.getAll();
-      res.render('job-postings/index', { postings, success: req.query.success || null });
+      const [postings, currencyData] = await Promise.all([
+        JobPostingModel.getAll(),
+        CurrencyService.getRates('TRY', ['USD', 'EUR'])
+      ]);
+      const enrichedPostings = postings.map(job => ({
+        ...job,
+        salaryConverted: CurrencyService.formatSalaryConversion(job.salary, currencyData)
+      }));
+      res.render('job-postings/index', {
+        postings: enrichedPostings,
+        currencyData,
+        success: req.query.success || null
+      });
     } catch (err) {
       next(err);
     }
@@ -19,13 +32,17 @@ class JobPostingController {
   // GET /job-postings/:id (Detail view + applications for this job)
   static async detail(req, res, next) {
     try {
-      const job = await JobPostingModel.getWithApplications(req.params.id);
+      const [job, currencyData] = await Promise.all([
+        JobPostingModel.getWithApplications(req.params.id),
+        CurrencyService.getRates('TRY', ['USD', 'EUR'])
+      ]);
       if (!job) {
         return res.redirect(
           `/404?from=${encodeURIComponent(req.originalUrl)}&reason=${encodeURIComponent(`No job posting exists with ID ${req.params.id}`)}`
         );
       }
-      res.render('job-postings/detail', { job, success: req.query.success || null });
+      job.salaryConverted = CurrencyService.formatSalaryConversion(job.salary, currencyData);
+      res.render('job-postings/detail', { job, currencyData, success: req.query.success || null });
     } catch (err) {
       next(err);
     }

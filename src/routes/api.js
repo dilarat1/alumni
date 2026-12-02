@@ -150,6 +150,7 @@ router.use('/applications', apiApplicationRoutes);
 const apiAuthRoutes = require('./apiAuthRoutes');
 const AuthController = require('../controllers/AuthController');
 const AdminController = require('../controllers/AdminController');
+const CurrencyController = require('../controllers/CurrencyController');
 const { requireAuth, requireAdmin } = require('../middlewares/auth');
 
 router.use('/auth', apiAuthRoutes);
@@ -157,9 +158,16 @@ router.post('/register', AuthController.apiRegister);
 router.post('/login', AuthController.apiLogin);
 router.post('/logout', AuthController.apiLogout);
 router.get('/me', requireAuth, AuthController.apiMe);
+router.post('/forgot-password', AuthController.apiForgotPassword);
+router.post('/reset-password', AuthController.apiResetPassword);
 
 // Protected Admin REST API Endpoints
 router.get('/admin', requireAuth, requireAdmin, AdminController.apiDashboard);
 router.get('/admin/stats', requireAuth, requireAdmin, AdminController.apiDashboard);
+router.post('/admin/mail-test', requireAuth, requireAdmin, AdminController.apiSendTestMail);
+
+// Step 6: External Service #2 — Live Currency Exchange API (Controller -> CurrencyService -> FrankfurterProvider)
+router.get('/services/currency', CurrencyController.getRates);
+router.get('/services/currency/convert', CurrencyController.convert);
 
 module.exports = router;

@@ -293,6 +293,11 @@
         <span>📍 <%= job.city || job.location || 'Flexible / Unspecified' %></span>
         <% if (job.salary) { %>
           <span>💰 <%= job.salary %></span>
+          <% if (job.salaryConverted) { %>
+            <span style="background: #DCFCE7; color: #166534; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 700;">
+              💱 Live ECB: <%= job.salaryConverted.usd %> / <%= job.salaryConverted.eur %> (<%= job.salaryConverted.date %>)
+            </span>
+          <% } %>
         <% } %>
         <% if (job.contact_email) { %>
           <span>✉️ <%= job.contact_email %></span>

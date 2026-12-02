@@ -321,6 +321,7 @@ All SQL schema definition and seed scripts reside in the `/migrations` folder:
 - **`006_add_user_id_to_job_postings.sql`**: Adds `user_id` foreign key referencing `users(id)` (`ON DELETE SET NULL`) to enable user-specific nested job postings (`/api/users/:id/jobs`).
 - **`007_update_job_postings_rules.sql`**: Enforces `JobPosting` domain rules at the database schema level (`title VARCHAR(120) NOT NULL`, `company VARCHAR(150) NOT NULL`, and makes `city`, `location`, and `description` optional / `NULL`).
 - **`008_add_role_to_users_table.sql`**: Adds `role VARCHAR(30) NOT NULL DEFAULT 'user'` to `users` and assigns the `'admin'` role to `dilara` and `admin` for Role-Based Access Control (RBAC).
+- **`009_create_password_resets_table.sql`**: Provisions the `password_resets` table (`user_id FK -> users(id) ON DELETE CASCADE`, `email`, `token UNIQUE`, `expires_at`, `used`) supporting secure Reset Password email delivery via Mailtrap.
 
 ### 7.3. Execution Command
 ```bash
