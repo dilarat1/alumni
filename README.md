@@ -1,7 +1,8 @@
 # Alumni Management System
 
-A web application for university alumni, users, career opportunities, and announcements tracking built with **Express.js**, **EJS**, **MySQL**, and **Docker**.
+A web application for university alumni, users, career opportunities, and announcements tracking built with **Express.js**, **EJS**, **MySQL / TiDB Cloud**, and **Docker / Render.com**.
 
+> 🌐 **Live System URL (Production):** **[https://alumni-connect-okri.onrender.com](https://alumni-connect-okri.onrender.com)** (Hosted on Render.com + TiDB Cloud Serverless · Health: [/api/health](https://alumni-connect-okri.onrender.com/api/health) · Swagger: [/api/swagger](https://alumni-connect-okri.onrender.com/api/swagger))
 > 🏷️ **Brand Identity (`brand.md`):** See [brand.md](./brand.md) ([Section Anchor: #brand-md](#brand-md)) for brand mission, target personas, voice & tone, and visual identity guidelines.
 > 🎨 **Design System (`DESIGN.md`):** See [DESIGN.md](./DESIGN.md) / [design.md](./design.md) ([Section Anchor: #design-md](#design-md)) — structured following [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) & [styles.refero.design](https://styles.refero.design) — for color tokens, typography, component styling, and layout principles.
 > 📄 **Data Design Documentation (`DDD.md`):** See the full [Data Design Documentation (DDD.md)](./DDD.md) for detailed schema specifications, ERD, and validation rules.
