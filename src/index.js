@@ -6,6 +6,7 @@ const loggerMiddleware = require('./middlewares/logger');
 const { attachUser } = require('./middlewares/auth');
 const notFoundGuardian = require('./middlewares/notFoundGuardian');
 const errorGuardian = require('./middlewares/errorGuardian');
+const { runMigrations } = require('./migrate');
 
 const pageRoutes = require('./routes/pages');
 const authRoutes = require('./routes/authRoutes');
@@ -19,11 +20,14 @@ const apiRoutes = require('./routes/api');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust Render.com / cloud reverse proxy headers (X-Forwarded-Proto -> https)
+app.set('trust proxy', 1);
+
 // Setup View Engine (EJS - MVC View Layer)
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// Step 3: Logger Middleware (runs first on every request)
+// Logger Middleware (runs first on every request)
 app.use(loggerMiddleware);
 
 // Core Middlewares
@@ -46,12 +50,25 @@ app.use('/applications', applicationRoutes);
 // API Endpoints (JSON / Swagger Layer)
 app.use('/api', apiRoutes);
 
-// Step 4 & Step 7: 404 Guardian Middleware (Unmatched routes -> 404 JSON with reason or redirect to /404)
+// 404 Guardian Middleware (Unmatched routes -> 404 JSON with reason or redirect to /404)
 app.use(notFoundGuardian);
 
-// Step 5 & Step 6: 5xx Guardian Middleware (Global error handler -> logs/error.logs)
+// 5xx Guardian Middleware (Global error handler -> logs/error.logs)
 app.use(errorGuardian);
 
-app.listen(PORT, () => {
-  console.log(`🎓 Alumni API & MVC App running at http://localhost:${PORT}`);
-});
+async function startServer() {
+  // Automatically apply pending SQL migrations on cloud platforms (e.g. Render.com + TiDB Cloud)
+  if (String(process.env.AUTO_MIGRATE || '').toLowerCase() === 'true') {
+    try {
+      await runMigrations({ exitOnFinish: false });
+    } catch (err) {
+      console.error('⚠️ [Startup] Auto-migration warning:', err.message);
+    }
+  }
+
+  app.listen(PORT, () => {
+    console.log(`🎓 Alumni API & MVC App running at http://localhost:${PORT}`);
+  });
+}
+
+startServer();

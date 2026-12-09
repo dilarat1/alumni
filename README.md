@@ -48,7 +48,8 @@ The project follows a clean **Layered Architecture** combining **Model-View-Cont
 
 ```
 alumni/
-├── docker-compose.yml             # Container orchestration (App & MySQL)
+├── docker-compose.yml             # Local container orchestration (App & MySQL 8.0)
+├── render.yaml                    # Cloud Blueprint for Render.com (Free Web Service + TiDB Cloud)
 ├── Dockerfile                     # Node.js Alpine runtime image
 ├── package.json                   # Dependencies (express, ejs, swagger-ui-express, mysql2, cors, nodemailer)
 ├── init.sql                       # Database initial schema & seeds
@@ -201,6 +202,19 @@ docker compose up --build
 ```
 
 The application will be available at: **`http://localhost:3000`**
+
+### ☁️ Cloud Deployment (Free Tier: Render.com + TiDB Cloud)
+
+To deploy **AlumniConnect** live on the internet for free without a credit card, the project maps `docker-compose.yml` → **`render.yaml`** and MySQL → **TiDB Cloud Serverless**:
+
+1. **Create Free Cloud MySQL Database on [TiDB Cloud](https://tidbcloud.com):**
+   - Sign in with GitHub and create a **TiDB Cloud Serverless (Free)** cluster in **Frankfurt (`eu-central-1`)**.
+   - Click **Connect** → copy your **Host** (`gateway01...tidbcloud.com`), **Port** (`4000`), **Username**, and generated **Password**.
+2. **Deploy via Blueprint on [Render.com](https://render.com):**
+   - Sign in with GitHub → click **New +** → **Blueprint** → select the `dilarat1/alumni` repository.
+   - Render automatically reads **[render.yaml](./render.yaml)** and configures the Node.js web service (`buildCommand: npm install`, `startCommand: npm start`, `healthCheckPath: /api/health`, `AUTO_MIGRATE=true`, `DB_SSL=true`).
+   - Paste your TiDB Cloud (`DB_HOST`, `DB_USER`, `DB_PASSWORD`) and Mailtrap (`MAIL_USER`, `MAIL_PASS`) secrets when prompted, then click **Apply**.
+   - On first boot, `src/db.js` connects securely over TLS 1.2 and `AUTO_MIGRATE=true` automatically creates `alumni_db` and applies all migrations (`001` through `009`) with initial seed data.
 
 ### 🔄 Database Migrations
 

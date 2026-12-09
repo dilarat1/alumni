@@ -1,0 +1,45 @@
+# Render.com Blueprint Specification (Cloud alternative to docker-compose.yml)
+# Hosting: Render.com Free Web Service (Node.js)
+# Database: TiDB Cloud Free Serverless (MySQL 8.0 compatible over TLS/SSL on port 4000)
+
+services:
+  - type: web
+    name: alumni-connect
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        sync: false # Paste TiDB Cloud Serverless Host (e.g. gateway01.eu-central-1.prod.aws.tidbcloud.com)
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false # Paste TiDB Cloud Serverless Username
+      - key: DB_PASSWORD
+        sync: false # Paste TiDB Cloud Serverless Password
+      - key: DB_NAME
+        value: alumni_db
+      - key: DB_SSL
+        value: "true"
+      - key: MAIL_HOST
+        value: sandbox.smtp.mailtrap.io
+      - key: MAIL_PORT
+        value: "2525"
+      - key: MAIL_USER
+        sync: false # Paste Mailtrap.io Sandbox SMTP Username
+      - key: MAIL_PASS
+        sync: false # Paste Mailtrap.io Sandbox SMTP Password
+      - key: MAIL_FROM
+        value: "AlumniConnect <noreply@alumniconnect.edu.tr>"
+      - key: CURRENCY_API_URL
+        value: https://api.frankfurter.app

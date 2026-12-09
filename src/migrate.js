@@ -2,10 +2,19 @@ const fs = require('fs');
 const path = require('path');
 const pool = require('./db');
 
-async function runMigrations() {
+/**
+ * Runs all pending SQL migrations in /migrations sequentially.
+ * Compatible with both local MySQL 8.0 (Docker) and TiDB Cloud Serverless.
+ */
+async function runMigrations({ exitOnFinish = true } = {}) {
   console.log('🚀 [Migration] Starting database migration process...');
 
   try {
+    // 0. Ensure target database exists (for fresh cloud clusters like TiDB Cloud)
+    if (typeof pool.ensureDatabaseExists === 'function') {
+      await pool.ensureDatabaseExists();
+    }
+
     // 1. Create migrations tracking table if not exists
     await pool.query(`
       CREATE TABLE IF NOT EXISTS migrations (
@@ -23,10 +32,11 @@ async function runMigrations() {
     const migrationsDir = path.join(__dirname, '..', 'migrations');
     if (!fs.existsSync(migrationsDir)) {
       console.log('ℹ️ [Migration] No migrations folder found.');
-      return;
+      return { appliedCount: 0 };
     }
 
-    const files = fs.readdirSync(migrationsDir)
+    const files = fs
+      .readdirSync(migrationsDir)
       .filter(f => f.endsWith('.sql'))
       .sort();
 
@@ -42,18 +52,39 @@ async function runMigrations() {
       const filePath = path.join(migrationsDir, file);
       const sql = fs.readFileSync(filePath, 'utf-8');
 
-      // Split multiple statements if any
-      const statements = sql
+      // Remove comment-only lines and split multiple statements safely
+      const cleanedSql = sql
+        .split(/\r?\n/)
+        .filter(line => !line.trim().startsWith('--'))
+        .join('\n');
+
+      const statements = cleanedSql
         .split(';')
         .map(s => s.trim())
         .filter(s => s.length > 0);
 
       for (const statement of statements) {
-        await pool.query(statement);
+        try {
+          await pool.query(statement);
+        } catch (stmtErr) {
+          // Handle TiDB Serverless DDL nuances gracefully (e.g. shrinking VARCHAR length or idempotent retries)
+          const msg = stmtErr.message || '';
+          const isIgnorableCloudDdl =
+            stmtErr.errno === 8200 || // TiDB: Unsupported modify column length shrink (enforced in validate.js)
+            stmtErr.errno === 1060 || // Duplicate column name on partial retry
+            stmtErr.errno === 1826 || // Duplicate foreign key constraint name
+            msg.includes('Unsupported modify column');
+
+          if (isIgnorableCloudDdl) {
+            console.warn(`⚠️ [Migration] Cloud DDL note in ${file}: ${msg}`);
+            continue;
+          }
+          throw stmtErr;
+        }
       }
 
       // Record migration
-      await pool.query('INSERT INTO migrations (name) VALUES (?)', [file]);
+      await pool.query('INSERT IGNORE INTO migrations (name) VALUES (?)', [file]);
       console.log(`✅ [Migration] Successfully applied: ${file}`);
       appliedCount++;
     }
@@ -63,12 +94,18 @@ async function runMigrations() {
     } else {
       console.log(`🎉 [Migration] Finished! Applied ${appliedCount} migration(s).`);
     }
+
+    if (exitOnFinish) process.exit(0);
+    return { appliedCount };
   } catch (error) {
     console.error('❌ [Migration] Migration failed:', error.message);
-    process.exit(1);
-  } finally {
-    process.exit(0);
+    if (exitOnFinish) process.exit(1);
+    throw error;
   }
 }
 
-runMigrations();
+if (require.main === module) {
+  runMigrations({ exitOnFinish: true });
+}
+
+module.exports = { runMigrations };
